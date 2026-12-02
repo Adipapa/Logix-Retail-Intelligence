@@ -10,9 +10,9 @@ interface StockControlViewProps {
 }
 
 
-function TankVisual({ label, litres, capacity, tone, source }: {
+function TankVisual({ label, litres, capacity, tone, source, referenceOnly = false }: {
   label: string; litres: number | null; capacity: number;
-  tone: 'pms' | 'ago'; source: string;
+  tone: 'pms' | 'ago'; source: string; referenceOnly?: boolean;
 }) {
   const hasCapacity = Number.isFinite(capacity) && capacity > 0;
   const percent = hasCapacity && litres !== null ? (litres / capacity) * 100 : null;
@@ -33,7 +33,7 @@ function TankVisual({ label, litres, capacity, tone, source }: {
         <div className="mt-1 text-lg font-semibold font-mono tabular-nums text-slate-900">{litres === null ? '—' : `${Math.round(litres).toLocaleString()} L`}</div>
         <div className="mt-1 text-[11px] text-slate-500">{source}</div>
         <div className="mt-1 text-[10px] text-slate-500">
-          {percent === null ? "Capacity not configured" : `${percent.toFixed(1)}% of ${Math.round(capacity).toLocaleString()} L`}
+          {percent === null ? "Level unavailable" : referenceOnly ? `${percent.toFixed(1)}% relative level · capacity not configured` : `${percent.toFixed(1)}% of ${Math.round(capacity).toLocaleString()} L`}
         </div>
       </div>
     </div>
@@ -106,6 +106,9 @@ export function StockControlView({ reports, stations, fuelFilter, onInspectRepor
           if (!previous || report.reportDate > previous.reportDate) latestByStation.set(key, report);
         }
         const latest = [...latestByStation.values()].sort((a, b) => a.stationName.localeCompare(b.stationName));
+        const levelFor = (report: DailyReport, product: 'pms' | 'ago') => product === 'pms' ? (report.pmsClosingStock ?? report.pmsTheoreticalStock ?? (report.pmsOpeningStock != null && report.pmsReceipts != null && report.pmsTotalLitres != null ? report.pmsOpeningStock + report.pmsReceipts - report.pmsTotalLitres + (report.pmsReturnToTankLitres ?? 0) : null)) : (report.agoClosingStock ?? report.agoTheoreticalStock ?? (report.agoOpeningStock != null && report.agoReceipts != null && report.agoTotalLitres != null ? report.agoOpeningStock + report.agoReceipts - report.agoTotalLitres + (report.agoReturnToTankLitres ?? 0) : null));
+        const maxPmsLevel = Math.max(1, ...latest.map(r => levelFor(r, 'pms') ?? 0));
+        const maxAgoLevel = Math.max(1, ...latest.map(r => levelFor(r, 'ago') ?? 0));
         return (
           <section className="rounded-lg border border-slate-200 bg-white p-5 space-y-4">
             <div className="flex flex-wrap items-start justify-between gap-2">
@@ -132,8 +135,8 @@ export function StockControlView({ reports, stations, fuelFilter, onInspectRepor
                         <h3 className="text-sm font-semibold text-slate-900">{report.stationName}</h3>
                         <span className="whitespace-nowrap text-xs text-slate-500">{report.reportDate}</span>
                       </div>
-                      {showPms && hasPmsReading && <TankVisual label="PMS" litres={pmsLevel} capacity={stationById.get(report.stationId)?.tankCapacityPms ?? 0} tone="pms" source={report.pmsClosingStock != null ? "Dip closing stock" : report.pmsTheoreticalStock != null ? "Theoretical stock" : "Calculated balance"} />}
-                      {showAgo && hasAgoReading && <TankVisual label="AGO" litres={agoLevel} capacity={stationById.get(report.stationId)?.tankCapacityAgo ?? 0} tone="ago" source={report.agoClosingStock != null ? "Dip closing stock" : report.agoTheoreticalStock != null ? "Theoretical stock" : "Calculated balance"} />}
+                      {showPms && hasPmsReading && <TankVisual label="PMS" litres={pmsLevel} capacity={stationById.get(report.stationId)?.tankCapacityPms || maxPmsLevel} referenceOnly={!stationById.get(report.stationId)?.tankCapacityPms} tone="pms" source={report.pmsClosingStock != null ? "Dip closing stock" : report.pmsTheoreticalStock != null ? "Theoretical stock" : "Calculated balance"} />}
+                      {showAgo && hasAgoReading && <TankVisual label="AGO" litres={agoLevel} capacity={stationById.get(report.stationId)?.tankCapacityAgo || maxAgoLevel} referenceOnly={!stationById.get(report.stationId)?.tankCapacityAgo} tone="ago" source={report.agoClosingStock != null ? "Dip closing stock" : report.agoTheoreticalStock != null ? "Theoretical stock" : "Calculated balance"} />}
                       {(!showPms || !hasPmsReading) && (!showAgo || !hasAgoReading) && <p className="rounded-md bg-slate-50 px-3 py-4 text-center text-xs text-slate-500">No tank reading available for this station in the selected period.</p>}
                     </div>
                   );
