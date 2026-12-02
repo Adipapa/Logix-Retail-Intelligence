@@ -103,70 +103,12 @@ export function ReconciliationView({
         </div>
       </section>
 
-      {/* Daily-to-SUMMARY Reconciliation Layer */}
-      <section className="bg-white border border-slate-200 rounded-md p-5">
-        <div className="flex items-center justify-between mb-3">
-          <div>
-            <h2 className="text-base font-semibold text-slate-900">
-              Daily-Derived vs Workbook SUMMARY Sheet Reconciliation
-            </h2>
-            <p className="text-xs text-slate-500">
-              Compares mapped daily-sheet values with cached values in the source workbook SUMMARY sheet
-            </p>
-            <p className="mt-1 text-[11px] text-slate-500">
-              {supportedWorkbooks} workbooks supported · {unsupportedWorkbooks} SUMMARY layouts not yet mapped · volume tolerance ±1 L; financial tolerance ±D1
-            </p>
-          </div>
-          <span className="text-xs font-mono text-slate-500">{reconciliations.length} checks</span>
-        </div>
-
-        <div className="overflow-x-auto max-h-80">
-          <table className="w-full text-xs">
-            <thead className="border-b border-slate-200 text-slate-500 sticky top-0 bg-white">
-              <tr>
-                <th className="text-left py-2 pr-3 font-medium">Station</th>
-                <th className="text-left py-2 px-3 font-medium">Period</th>
-                <th className="text-left py-2 px-3 font-medium">Field</th>
-                <th className="text-left py-2 px-3 font-medium">Product</th>
-                <th className="text-right py-2 px-3 font-medium">Daily Derived</th>
-                <th className="text-right py-2 px-3 font-medium">SUMMARY Value</th>
-                <th className="text-right py-2 px-3 font-medium">Variance</th>
-                <th className="text-left py-2 pl-3 font-medium">Result</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-200 font-mono tabular-nums">
-              {reconciliations.map((rec) => (
-                <tr key={rec.reconciliationId} className="hover:bg-slate-50">
-                  <td className="py-2 pr-3 font-sans font-medium text-slate-900">{rec.stationName}</td>
-                  <td className="py-2 px-3 font-sans text-slate-600">
-                    {formatMonthName(rec.month)} {rec.year}
-                  </td>
-                  <td className="py-2 px-3 font-sans text-slate-800">{rec.fieldName}</td>
-                  <td className="py-2 px-3 font-sans">{rec.product}</td>
-                  <td className="py-2 px-3 text-right">{formatNumber(rec.dailyDerivedValue)}</td>
-                  <td className="py-2 px-3 text-right">{formatNumber(rec.summaryValue)}</td>
-                  <td
-                    className={`py-2 px-3 text-right font-semibold ${
-                      rec.result === 'variance_exceeded' ? 'text-amber-700' : 'text-slate-900'
-                    }`}
-                  >
-                    {formatNumber(rec.variance)}
-                  </td>
-                  <td className="py-2 pl-3 font-sans">
-                    <StatusLabel status={rec.result} />
-                  </td>
-                </tr>
-              ))}
-              {reconciliations.length === 0 && (
-                <tr><td colSpan={8} className="py-6 text-center font-sans text-slate-500">
-                  No comparable daily and SUMMARY values were found for this filter. The workbook may have an unsupported SUMMARY layout or unmapped daily sheets.
-                </td></tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+      <section className="rounded-xl border border-slate-200 bg-white p-5">
+        <div className="mb-4 flex flex-wrap items-start justify-between gap-3"><div><h2 className="text-base font-semibold text-slate-900">Daily-Derived vs Workbook SUMMARY</h2><p className="mt-1 text-xs text-slate-500">Compare the value calculated from daily sheets with the monthly figure stored in the workbook SUMMARY.</p><p className="mt-1 text-[11px] text-slate-500">{supportedWorkbooks} supported workbooks · {unsupportedWorkbooks} unsupported SUMMARY layouts · tolerance ±1 L / ±D1</p></div><span className="rounded-full bg-slate-100 px-3 py-1 text-xs text-slate-600">{reconciliations.length} checks</span></div>
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">{reconciliations.map((rec) => <article key={rec.reconciliationId} className="rounded-lg border border-slate-200 p-4"><div className="flex flex-wrap items-start justify-between gap-2"><div><h3 className="text-sm font-semibold text-slate-900">{rec.stationName}</h3><p className="mt-0.5 text-xs text-slate-500">{formatMonthName(rec.month)} {rec.year} · {rec.product} · {rec.fieldName}</p></div><StatusLabel status={rec.result} /></div>
+          <div className="mt-4 grid grid-cols-3 gap-2"><div className="rounded-md bg-slate-50 p-2"><p className="text-[10px] text-slate-500">Daily derived</p><p className="mt-1 text-sm font-semibold tabular-nums text-slate-900">{formatNumber(rec.dailyDerivedValue)}</p></div><div className="rounded-md bg-slate-50 p-2"><p className="text-[10px] text-slate-500">Workbook SUMMARY</p><p className="mt-1 text-sm font-semibold tabular-nums text-slate-900">{formatNumber(rec.summaryValue)}</p></div><div className={"rounded-md p-2 "+(rec.result === 'variance_exceeded' ? 'bg-amber-50' : 'bg-slate-50')}><p className="text-[10px] text-slate-500">Variance</p><p className={"mt-1 text-sm font-semibold tabular-nums "+(rec.result === 'variance_exceeded' ? 'text-amber-800' : 'text-slate-900')}>{formatNumber(rec.variance)}</p></div></div></article>)}</div>
+        {reconciliations.length === 0 && <p className="py-8 text-center text-sm text-slate-500">No comparable daily and SUMMARY values were found for this filter.</p>}
       </section>
-
       <div className="flex items-center justify-between gap-3 text-xs text-slate-600">
         <span>
           {totalChecks === 0 ? 'No reconciliation checks' : `Showing ${(page - 1) * pageSize + 1}–${Math.min(page * pageSize, totalChecks)} of ${totalChecks.toLocaleString()} checks`}
@@ -178,55 +120,10 @@ export function ReconciliationView({
         </div>
       </div>
 
-      {/* Daily Financial Ledger */}
-      <section className="bg-white border border-slate-200 rounded-md p-5">
-        <h2 className="text-base font-semibold text-slate-900 mb-3">
-          Daily Banking & Settlement Ledger (GMD)
-        </h2>
-        <div className="overflow-x-auto">
-          <table className="w-full text-xs">
-            <thead className="border-b border-slate-200 text-slate-500">
-              <tr>
-                <th className="text-left py-2 pr-3 font-medium">Date</th>
-                <th className="text-left py-2 px-2 font-medium">Station</th>
-                <th className="text-right py-2 px-2 font-medium">Credit</th>
-                <th className="text-right py-2 px-2 font-medium">Qmoney</th>
-                <th className="text-right py-2 px-2 font-medium">Coupons</th>
-                <th className="text-right py-2 px-2 font-medium">Waychit</th>
-                <th className="text-right py-2 px-2 font-medium">Cash</th>
-                <th className="text-right py-2 px-2 font-medium">Banked</th>
-                <th className="text-right py-2 pl-2 font-medium">Diff (GMD)</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-200 font-mono tabular-nums">
-              {reports.slice(0, 40).map((r) => (
-                <tr
-                  key={r.reportId}
-                  onClick={() => onInspectReport(r)}
-                  className="hover:bg-slate-50 cursor-pointer"
-                >
-                  <td className="py-2 pr-3 text-slate-900 whitespace-nowrap">{r.reportDate}</td>
-                  <td className="py-2 px-2 font-sans text-slate-800 whitespace-nowrap">{r.stationName}</td>
-                  <td className="py-2 px-2 text-right">{formatNumber(r.creditSalesGmd)}</td>
-                  <td className="py-2 px-2 text-right">{formatNumber(r.qmoneyGmd)}</td>
-                  <td className="py-2 px-2 text-right">{formatNumber(r.couponsGmd)}</td>
-                  <td className="py-2 px-2 text-right">{formatNumber(r.waychitGmd)}</td>
-                  <td className="py-2 px-2 text-right">{formatNumber(r.cashGmd)}</td>
-                  <td className="py-2 px-2 text-right font-medium text-teal-800">
-                    {formatNumber(r.bankedGmd)}
-                  </td>
-                  <td
-                    className={`py-2 pl-2 text-right font-semibold ${
-                      (r.reconciliationDiffGmd ?? 0) < -2500 ? 'text-amber-700' : 'text-slate-900'
-                    }`}
-                  >
-                    {formatNumber(r.reconciliationDiffGmd)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+      <section className="rounded-xl border border-slate-200 bg-white p-5">
+        <div className="mb-4"><h2 className="text-base font-semibold text-slate-900">Daily Banking & Settlement (GMD)</h2><p className="mt-1 text-xs text-slate-500">One compact row per station and date. Expand a record to inspect payment channels.</p></div>
+        <div className="space-y-2">{[...reports].sort((a,b)=>b.reportDate.localeCompare(a.reportDate)).slice(0,40).map((r)=><details key={r.reportId} className="group rounded-lg border border-slate-200"><summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-3 p-3"><div><p className="text-sm font-semibold text-slate-900">{r.stationName}</p><p className="mt-0.5 text-xs text-slate-500">{r.reportDate}</p></div><div className="flex flex-wrap items-center gap-3 text-xs"><span className="text-slate-500">Cash {formatGmd(r.cashGmd)}</span><span className="font-semibold text-teal-800">Banked {formatGmd(r.bankedGmd)}</span><span className={(r.reconciliationDiffGmd ?? 0) < -2500 ? 'font-semibold text-amber-700' : 'font-semibold text-slate-700'}>Difference {formatGmd(r.reconciliationDiffGmd)}</span><span className="text-slate-400">Details ⌄</span></div></summary>
+          <div className="grid grid-cols-2 gap-2 border-t border-slate-100 p-3 sm:grid-cols-3 lg:grid-cols-6"><div className="rounded-md bg-slate-50 p-2"><p className="text-[10px] text-slate-500">Credit</p><p className="mt-1 text-xs font-semibold tabular-nums">{formatGmd(r.creditSalesGmd)}</p></div><div className="rounded-md bg-slate-50 p-2"><p className="text-[10px] text-slate-500">Qmoney</p><p className="mt-1 text-xs font-semibold tabular-nums">{formatGmd(r.qmoneyGmd)}</p></div><div className="rounded-md bg-slate-50 p-2"><p className="text-[10px] text-slate-500">Coupons</p><p className="mt-1 text-xs font-semibold tabular-nums">{formatGmd(r.couponsGmd)}</p></div><div className="rounded-md bg-slate-50 p-2"><p className="text-[10px] text-slate-500">Waychit</p><p className="mt-1 text-xs font-semibold tabular-nums">{formatGmd(r.waychitGmd)}</p></div><div className="rounded-md bg-slate-50 p-2"><p className="text-[10px] text-slate-500">Cheques</p><p className="mt-1 text-xs font-semibold tabular-nums">{formatGmd(r.chequesGmd)}</p></div><div className="rounded-md bg-slate-50 p-2"><p className="text-[10px] text-slate-500">Cash</p><p className="mt-1 text-xs font-semibold tabular-nums">{formatGmd(r.cashGmd)}</p></div></div></details>)}</div>
       </section>
     </div>
   );
