@@ -59,13 +59,13 @@ export function FuelComparisonChart({
         <div className="flex items-center gap-5 text-xs text-slate-600">
           {showPms && (
             <span className="inline-flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-xs bg-teal-700 inline-block" aria-hidden="true" />
+              <span className="w-2.5 h-2.5 rounded-xs bg-green-700 inline-block" aria-hidden="true" />
               <span className="font-medium text-slate-800">PMS (Petrol)</span>
             </span>
           )}
           {showAgo && (
             <span className="inline-flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-xs bg-amber-700 inline-block" aria-hidden="true" />
+              <span className="w-2.5 h-2.5 rounded-xs bg-yellow-500 inline-block" aria-hidden="true" />
               <span className="font-medium text-slate-800">AGO (Diesel)</span>
             </span>
           )}
@@ -146,7 +146,7 @@ export function FuelComparisonChart({
                     width={barW}
                     height={Math.max(1, pmsH)}
                     rx={1.5}
-                    fill="#0f766e"
+                    fill="#15803d"
                     opacity={hoveredIdx === null || isHovered ? 1 : 0.65}
                   />
                 )}
@@ -157,7 +157,7 @@ export function FuelComparisonChart({
                     width={barW}
                     height={Math.max(1, agoH)}
                     rx={1.5}
-                    fill="#b45309"
+                    fill="#eab308"
                     opacity={hoveredIdx === null || isHovered ? 1 : 0.65}
                   />
                 )}
@@ -180,6 +180,22 @@ export function FuelComparisonChart({
   );
 }
 
+export function DailyVolumeLineChart({ data, showPms = true, showAgo = true, height = 280 }: { data: DualSeriesDatum[]; showPms?: boolean; showAgo?: boolean; height?: number }) {
+  if (!data.length) return <div className="flex h-56 items-center justify-center rounded-lg border border-dashed border-slate-200 text-sm text-slate-500">No daily volume records match these filters.</div>;
+  const width = Math.max(680, data.length * 54), left = 58, right = 18, top = 22, bottom = 42;
+  const plotW = width - left - right, plotH = height - top - bottom;
+  const max = Math.max(1, ...data.flatMap(d => [showPms ? d.pmsValue : 0, showAgo ? d.agoValue : 0]));
+  const x = (i: number) => left + (data.length === 1 ? plotW / 2 : i * plotW / (data.length - 1));
+  const y = (v: number) => top + plotH - (v / max) * plotH;
+  const path = (key: "pmsValue" | "agoValue") => data.map((d,i) => `${i ? "L" : "M"} ${x(i)} ${y(d[key])}`).join(" ");
+  const step = Math.max(1, Math.ceil(data.length / 12));
+  return <div className="w-full"><div className="mb-3 flex flex-wrap gap-5 text-xs">{showPms && <span className="inline-flex items-center gap-2"><i className="h-2.5 w-2.5 rounded-full bg-green-700"/>PMS · Petrol</span>}{showAgo && <span className="inline-flex items-center gap-2"><i className="h-2.5 w-2.5 rounded-full bg-yellow-500"/>AGO · Diesel</span>}</div>
+    <div className="overflow-x-auto"><svg viewBox={`0 0 ${width} ${height}`} className="w-full min-w-[620px]" role="img" aria-label="Daily PMS and AGO sales volume line chart">
+      {[0,.25,.5,.75,1].map(t => <g key={t}><line x1={left} x2={width-right} y1={y(max*t)} y2={y(max*t)} stroke="#e2e8f0"/><text x={left-8} y={y(max*t)+4} textAnchor="end" className="fill-slate-500 text-[10px]">{Math.round(max*t/1000)}k</text></g>)}
+      {showPms && <path d={path("pmsValue")} fill="none" stroke="#15803d" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"/>}{showAgo && <path d={path("agoValue")} fill="none" stroke="#eab308" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"/>}
+      {data.map((d,i) => <g key={d.label}>{showPms && <circle cx={x(i)} cy={y(d.pmsValue)} r="3.5" fill="#15803d"><title>{d.label} · PMS {formatLitres(d.pmsValue)}</title></circle>}{showAgo && <circle cx={x(i)} cy={y(d.agoValue)} r="3.5" fill="#eab308"><title>{d.label} · AGO {formatLitres(d.agoValue)}</title></circle>}{(i % step === 0 || i === data.length-1) && <text x={x(i)} y={height-12} textAnchor="middle" className="fill-slate-500 text-[10px]">{d.label}</text>}</g>)}
+    </svg></div></div>;
+}
 export interface StationBarDatum {
   stationId: string;
   stationName: string;
@@ -229,12 +245,12 @@ export function StationComparisonBars({
             <div className="w-full h-2.5 bg-slate-100 rounded-xs overflow-hidden flex">
               <div
                 style={{ width: `${pmsPct}%` }}
-                className="bg-teal-700 h-full"
+                className="bg-green-700 h-full"
                 title={`PMS: ${formatLitres(item.pmsLitres)}`}
               />
               <div
                 style={{ width: `${agoPct}%` }}
-                className="bg-amber-700 h-full"
+                className="bg-yellow-500 h-full"
                 title={`AGO: ${formatLitres(item.agoLitres)}`}
               />
             </div>
@@ -300,8 +316,8 @@ export function StationVolumeComparisonChart({ items }: { items: StationVolumeDa
   }
   return <div className="space-y-4">
     <div className="flex flex-wrap items-center gap-4 text-[11px] text-slate-600">
-      <span className="inline-flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-sm bg-teal-700" /> PMS (Petrol)</span>
-      <span className="inline-flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-sm bg-amber-600" /> AGO (Diesel)</span>
+      <span className="inline-flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-sm bg-green-700" /> PMS (Petrol)</span>
+      <span className="inline-flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-sm bg-yellow-500" /> AGO (Diesel)</span>
     </div>
     {items.map((item) => {
       const total = item.pmsLitres + item.agoLitres;
@@ -315,8 +331,8 @@ export function StationVolumeComparisonChart({ items }: { items: StationVolumeDa
           <span className="font-mono font-semibold tabular-nums text-slate-900">{formatLitres(total)}</span>
         </div>
         <div className="flex h-3.5 w-full overflow-hidden rounded-sm bg-slate-100" title={`PMS ${formatLitres(item.pmsLitres)} · AGO ${formatLitres(item.agoLitres)}`}>
-          <div className="h-full bg-teal-700" style={{ width: `${pmsWidth}%` }} />
-          <div className="h-full bg-amber-600" style={{ width: `${agoWidth}%` }} />
+          <div className="h-full bg-green-700" style={{ width: `${pmsWidth}%` }} />
+          <div className="h-full bg-yellow-500" style={{ width: `${agoWidth}%` }} />
         </div>
         <div className="flex justify-between gap-2 text-[10px] font-mono tabular-nums text-slate-500">
           <span>PMS {formatLitres(item.pmsLitres)}</span>
