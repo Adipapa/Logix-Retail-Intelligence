@@ -189,15 +189,20 @@ export function ExecutiveOverview({ reports, allReports }: ExecutiveOverviewProp
   const [stationId, setStationId] = useState('ALL');
   const [heatmapYear, setHeatmapYear] = useState('ALL');
   const [heatmapMonth, setHeatmapMonth] = useState('ALL');
+  const [volumeYear, setVolumeYear] = useState('ALL');
+  const [volumeMonth, setVolumeMonth] = useState('ALL');
 
   const stations = useMemo(() => Array.from(new Map(reports.map((r) => [r.stationId, r.stationName])).entries())
     .filter(([id, name]) => Boolean(id && name)).sort((a, b) => a[1].localeCompare(b[1])), [reports]);
   const filtered = useMemo(() => reports.filter((r) => stationId === 'ALL' || r.stationId === stationId), [reports, stationId]);
   const historical = useMemo(() => (allReports ?? reports).filter((r) => stationId === 'ALL' || r.stationId === stationId), [allReports, reports, stationId]);
 
+  const volumeYears = useMemo(() => Array.from(new Set(historical.map((r) => r.year).filter(Number.isFinite))).sort((a, b) => b - a), [historical]);
+  const volumeReports = useMemo(() => historical.filter((r) => (volumeYear === 'ALL' || String(r.year) === volumeYear) && (volumeMonth === 'ALL' || String(r.month) === volumeMonth)), [historical, volumeYear, volumeMonth]);
+
   const volumeTrend = useMemo(() => {
     const buckets = new Map<string, { pms: number; ago: number }>();
-    for (const report of filtered) {
+    for (const report of volumeReports) {
       const key = bucketKey(report.reportDate, periodMode);
       const value = buckets.get(key) ?? { pms: 0, ago: 0 };
       if (fuelMode !== 'ago') value.pms += shiftValue(report, 'pms', shiftMode);
@@ -205,7 +210,7 @@ export function ExecutiveOverview({ reports, allReports }: ExecutiveOverviewProp
       buckets.set(key, value);
     }
     return Array.from(buckets.entries()).sort(([a], [b]) => a.localeCompare(b)).map(([key, value]) => ({ label: bucketLabel(key, periodMode), pmsValue: value.pms, agoValue: value.ago }));
-  }, [filtered, periodMode, shiftMode, fuelMode]);
+  }, [volumeReports, periodMode, shiftMode, fuelMode]);
 
   const revenueTrend = useMemo(() => {
     const buckets = new Map<string, { pms: number; ago: number }>();
@@ -350,7 +355,17 @@ export function ExecutiveOverview({ reports, allReports }: ExecutiveOverviewProp
 
     <div className="space-y-4"><SectionHeading number="01" title="Sales Overview" description="Volume, recorded revenue and the PMS/AGO sales mix." />
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-        <Panel title="Sales volume trend" subtitle={`Litres by ${periodMode}; selected shift and fuel filters apply.`}><DailyVolumeLineChart data={volumeTrend} showPms={fuelMode !== 'ago'} showAgo={fuelMode !== 'pms'} height={280} /></Panel>
+        <Panel title="Daily Volume Performance (PMS vs AGO)" subtitle={`Litres by ${periodMode}; year and month filters use the full history.`}>
+          <div className="mb-3 flex flex-wrap gap-2">
+            <label className="flex flex-col gap-1 text-[10px] font-medium uppercase tracking-wide text-slate-500">Year
+              <select value={volumeYear} onChange={(e) => setVolumeYear(e.target.value)} className="min-w-28 rounded-md border border-slate-300 bg-white px-3 py-2 text-xs normal-case text-slate-800"><option value="ALL">All years</option>{volumeYears.map((year) => <option key={year} value={String(year)}>{year}</option>)}</select>
+            </label>
+            <label className="flex flex-col gap-1 text-[10px] font-medium uppercase tracking-wide text-slate-500">Month
+              <select value={volumeMonth} onChange={(e) => setVolumeMonth(e.target.value)} className="min-w-32 rounded-md border border-slate-300 bg-white px-3 py-2 text-xs normal-case text-slate-800"><option value="ALL">All months</option>{MONTH_NAMES.map((month, index) => <option key={month} value={String(index + 1)}>{month}</option>)}</select>
+            </label>
+          </div>
+          <DailyVolumeLineChart data={volumeTrend} showPms={fuelMode !== 'ago'} showAgo={fuelMode !== 'pms'} height={280} />
+        </Panel>
         <Panel title="Sales revenue trend" subtitle={`Recorded PMS and AGO revenue by ${periodMode}; shift filter does not apply to revenue.`}><FuelComparisonChart data={revenueTrend} unit="GMD" showPms={fuelMode !== 'ago'} showAgo={fuelMode !== 'pms'} height={260} /></Panel>
         <Panel title="Fuel sales composition" subtitle="Share of recorded PMS and AGO volume for the current selection."><Composition pms={fuelMode === 'ago' ? 0 : totals.pms} ago={fuelMode === 'pms' ? 0 : totals.ago} /></Panel>
         <Panel title="Revenue composition" subtitle="PMS and AGO share of recorded sales revenue."><Composition unit="gmd" pms={fuelMode === 'ago' ? 0 : filtered.reduce((s, r) => s + positive(r.pmsSalesGmd), 0)} ago={fuelMode === 'pms' ? 0 : filtered.reduce((s, r) => s + positive(r.agoSalesGmd), 0)} /></Panel>
