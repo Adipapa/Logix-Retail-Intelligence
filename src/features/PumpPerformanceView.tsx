@@ -1,133 +1,18 @@
 import { StatusLabel } from '../components/StatusLabel';
 import { formatLitres, formatNumber } from '../lib/formatters';
 import type { DailyReport, FuelFilter, PumpReading } from '../types/logix';
-
-interface PumpPerformanceViewProps {
-  reports: DailyReport[];
-  fuelFilter: FuelFilter;
-  onInspectReport: (report: DailyReport) => void;
-}
-
-interface FlattenedPumpRow {
-  report: DailyReport;
-  pump: PumpReading;
-}
-
-export function PumpPerformanceView({
-  reports,
-  fuelFilter,
-  onInspectReport,
-}: PumpPerformanceViewProps) {
-  const rows: FlattenedPumpRow[] = [];
-  reports.forEach((r) => {
-    r.pumpReadings.forEach((p) => {
-      if (fuelFilter === 'ALL' || p.product === fuelFilter) {
-        rows.push({ report: r, pump: p });
-      }
-    });
-  });
-
-  const negativeMovements = rows.filter((x) => x.pump.flag === 'negative_movement');
-  const totalPmsThroughput = rows
-    .filter((x) => x.pump.product === 'PMS')
-    .reduce((acc, x) => acc + (x.pump.throughput ?? 0), 0);
-  const totalAgoThroughput = rows
-    .filter((x) => x.pump.product === 'AGO')
-    .reduce((acc, x) => acc + (x.pump.throughput ?? 0), 0);
-
-  return (
-    <div className="space-y-6">
-      <section className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white border border-slate-200 rounded-md p-4">
-          <div className="text-xs text-slate-500">PMS Meter Throughput</div>
-          <div className="mt-1 text-2xl font-display font-semibold font-mono tabular-nums text-teal-800">
-            {formatLitres(totalPmsThroughput)}
-          </div>
-        </div>
-        <div className="bg-white border border-slate-200 rounded-md p-4">
-          <div className="text-xs text-slate-500">AGO Meter Throughput</div>
-          <div className="mt-1 text-2xl font-display font-semibold font-mono tabular-nums text-amber-800">
-            {formatLitres(totalAgoThroughput)}
-          </div>
-        </div>
-        <div className="bg-white border border-slate-200 rounded-md p-4">
-          <div className="text-xs text-slate-500">Meter Exceptions Flagged</div>
-          <div className="mt-1 text-2xl font-display font-semibold font-mono tabular-nums text-red-700">
-            {negativeMovements.length}
-          </div>
-        </div>
-      </section>
-
-      <section className="bg-white border border-slate-200 rounded-md p-5">
-        <div className="flex items-center justify-between mb-3">
-          <div>
-            <h2 className="text-base font-semibold text-slate-900">
-              Pump Opening & Closing Meter Readings
-            </h2>
-            <p className="text-xs text-slate-500">
-              Negative or implausible meter movements are flagged automatically for mechanical audit
-            </p>
-          </div>
-          <span className="text-xs font-mono text-slate-500">{rows.length} meter entries</span>
-        </div>
-
-        <div className="overflow-x-auto">
-          <table className="w-full text-xs">
-            <thead className="border-b border-slate-200 text-slate-500">
-              <tr>
-                <th className="text-left py-2 pr-3 font-medium">Date</th>
-                <th className="text-left py-2 px-3 font-medium">Station</th>
-                <th className="text-left py-2 px-3 font-medium">Pump / Island</th>
-                <th className="text-left py-2 px-3 font-medium">Product</th>
-                <th className="text-left py-2 px-3 font-medium">Shift</th>
-                <th className="text-right py-2 px-3 font-medium">Opening Meter</th>
-                <th className="text-right py-2 px-3 font-medium">Closing Meter</th>
-                <th className="text-right py-2 px-3 font-medium">Throughput (L)</th>
-                <th className="text-left py-2 pl-3 font-medium">Validation</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-200 font-mono tabular-nums">
-              {rows.slice(0, 80).map((row, idx) => (
-                <tr
-                  key={`${row.report.reportId}_${row.pump.pumpId}_${idx}`}
-                  onClick={() => onInspectReport(row.report)}
-                  className="hover:bg-slate-50 cursor-pointer"
-                >
-                  <td className="py-2 pr-3 text-slate-900 whitespace-nowrap">{row.report.reportDate}</td>
-                  <td className="py-2 px-3 font-sans text-slate-800 whitespace-nowrap">
-                    {row.report.stationName}
-                  </td>
-                  <td className="py-2 px-3 font-sans text-slate-700 whitespace-nowrap">
-                    {row.pump.pumpId} · {row.pump.island}
-                  </td>
-                  <td className="py-2 px-3 font-sans font-medium">{row.pump.product}</td>
-                  <td className="py-2 px-3 font-sans text-slate-600">{row.pump.shift}</td>
-                  <td className="py-2 px-3 text-right">{formatNumber(row.pump.openingMeter)}</td>
-                  <td className="py-2 px-3 text-right">{formatNumber(row.pump.closingMeter)}</td>
-                  <td
-                    className={`py-2 px-3 text-right font-semibold ${
-                      row.pump.flag === 'negative_movement' ? 'text-red-700' : 'text-slate-900'
-                    }`}
-                  >
-                    {formatLitres(row.pump.throughput)}
-                  </td>
-                  <td className="py-2 pl-3 font-sans">
-                    <StatusLabel
-                      status={
-                        row.pump.flag === 'negative_movement'
-                          ? 'error'
-                          : row.pump.flag === 'missing_meter'
-                          ? 'incomplete'
-                          : 'imported'
-                      }
-                    />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
-    </div>
-  );
+interface PumpPerformanceViewProps { reports: DailyReport[]; fuelFilter: FuelFilter; onInspectReport: (report: DailyReport) => void; }
+interface PumpRow { report: DailyReport; pump: PumpReading; }
+export function PumpPerformanceView({reports,fuelFilter,onInspectReport}:PumpPerformanceViewProps) {
+ const rows:PumpRow[]=[]; reports.forEach(report=>report.pumpReadings.forEach(pump=>{if(fuelFilter==='ALL'||pump.product===fuelFilter)rows.push({report,pump});}));
+ const pms=rows.filter(x=>x.pump.product==='PMS').reduce((s,x)=>s+(x.pump.throughput??0),0);
+ const ago=rows.filter(x=>x.pump.product==='AGO').reduce((s,x)=>s+(x.pump.throughput??0),0);
+ const exceptions=rows.filter(x=>x.pump.flag==='negative_movement'||x.pump.flag==='missing_meter').length;
+ const sorted=[...rows].sort((a,b)=>b.report.reportDate.localeCompare(a.report.reportDate)||a.pump.pumpId.localeCompare(b.pump.pumpId));
+ return <div className="space-y-5"><section className="grid grid-cols-1 gap-3 sm:grid-cols-3">{[{label:'PMS meter throughput',value:formatLitres(pms),tone:'text-green-800'},{label:'AGO meter throughput',value:formatLitres(ago),tone:'text-yellow-800'},{label:'Meter checks needed',value:String(exceptions),tone:exceptions?'text-amber-800':'text-slate-900'}].map(m=><div key={m.label} className="rounded-xl border border-slate-200 bg-white p-4"><p className="text-xs text-slate-500">{m.label}</p><p className={'mt-2 text-xl font-semibold tabular-nums '+m.tone}>{m.value}</p></div>)}</section>
+ <section className="rounded-xl border border-slate-200 bg-white p-5"><div className="mb-4 flex flex-wrap items-center justify-between gap-2"><div><h2 className="text-base font-semibold text-slate-900">Pump opening & closing readings</h2><p className="mt-1 text-xs text-slate-500">Each pump is shown separately. Negative movement and missing meters are flagged.</p></div><span className="rounded-full bg-slate-100 px-3 py-1 text-xs text-slate-600">{rows.length} readings</span></div>
+  <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">{sorted.slice(0,100).map((row,idx)=><button type="button" key={row.report.reportId+'_'+row.pump.pumpId+'_'+idx} onClick={()=>onInspectReport(row.report)} className="rounded-lg border border-slate-200 p-4 text-left hover:bg-slate-50"><div className="flex flex-wrap items-start justify-between gap-2"><div><p className="text-sm font-semibold text-slate-900">{row.report.stationName}</p><p className="mt-0.5 text-xs text-slate-500">{row.report.reportDate} · {row.pump.pumpId} · {row.pump.island}</p></div><div className="flex items-center gap-2"><span className={'rounded-full px-2 py-1 text-[10px] font-semibold '+(row.pump.product==='PMS'?'bg-green-50 text-green-800':'bg-yellow-50 text-yellow-800')}>{row.pump.product}</span><StatusLabel status={row.pump.flag==='negative_movement'?'error':row.pump.flag==='missing_meter'?'incomplete':row.pump.flag==='warning'?'warning':'imported'}/></div></div>
+   <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">{[['Shift',row.pump.shift],['Opening',formatNumber(row.pump.openingMeter)],['Closing',formatNumber(row.pump.closingMeter)],['Sold',formatLitres(row.pump.throughput)]].map(([label,value])=><div key={String(label)} className="rounded-md bg-slate-50 p-2"><p className="text-[10px] text-slate-500">{label}</p><p className="mt-1 text-sm font-semibold tabular-nums text-slate-800">{value}</p></div>)}</div></button>)}</div>
+  {rows.length===0&&<p className="py-10 text-center text-sm text-slate-500">No pump meter readings match the selected fuel filter.</p>}
+ </section></div>;
 }
