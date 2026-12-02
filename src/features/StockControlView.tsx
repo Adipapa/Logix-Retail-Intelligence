@@ -116,16 +116,23 @@ export function StockControlView({ reports, stations, fuelFilter, onInspectRepor
               <div className="rounded-md bg-slate-50 p-6 text-center text-sm text-slate-500">No stock-control readings are available for the selected filters.</div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
-                {latest.map((report) => (
-                  <div key={report.stationName} className="rounded-lg border border-slate-200 p-3 space-y-3">
-                    <div className="flex items-center justify-between gap-2">
-                      <h3 className="text-sm font-semibold text-slate-900">{report.stationName}</h3>
-                      <span className="text-[11px] text-slate-500">{report.reportDate}</span>
+                {latest.map((report) => {
+                  const pmsLevel = report.pmsClosingStock ?? report.pmsTheoreticalStock ?? null;
+                  const agoLevel = report.agoClosingStock ?? report.agoTheoreticalStock ?? null;
+                  const hasPmsReading = typeof pmsLevel === 'number' && Number.isFinite(pmsLevel);
+                  const hasAgoReading = typeof agoLevel === 'number' && Number.isFinite(agoLevel);
+                  return (
+                    <div key={report.stationName} className="rounded-lg border border-slate-200 p-4 space-y-3">
+                      <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
+                        <h3 className="text-sm font-semibold text-slate-900">{report.stationName}</h3>
+                        <span className="whitespace-nowrap text-xs text-slate-500">{report.reportDate}</span>
+                      </div>
+                      {showPms && hasPmsReading && <TankVisual label="PMS" litres={pmsLevel} capacity={stationById.get(report.stationId)?.tankCapacityPms ?? 0} tone="pms" source={report.pmsClosingStock != null ? "Dip closing stock" : "Theoretical stock"} />}
+                      {showAgo && hasAgoReading && <TankVisual label="AGO" litres={agoLevel} capacity={stationById.get(report.stationId)?.tankCapacityAgo ?? 0} tone="ago" source={report.agoClosingStock != null ? "Dip closing stock" : "Theoretical stock"} />}
+                      {(!showPms || !hasPmsReading) && (!showAgo || !hasAgoReading) && <p className="rounded-md bg-slate-50 px-3 py-4 text-center text-xs text-slate-500">No tank reading available for this station in the selected period.</p>}
                     </div>
-                    {showPms && (report.pmsClosingStock ?? report.pmsTheoreticalStock) !== null && <TankVisual label="PMS" litres={report.pmsClosingStock ?? report.pmsTheoreticalStock} capacity={stationById.get(report.stationId)?.tankCapacityPms ?? 0} tone="pms" source={report.pmsClosingStock !== null ? "Dip closing stock" : "Theoretical stock"} />}
-                    {showAgo && (report.agoClosingStock ?? report.agoTheoreticalStock) !== null && <TankVisual label="AGO" litres={report.agoClosingStock ?? report.agoTheoreticalStock} capacity={stationById.get(report.stationId)?.tankCapacityAgo ?? 0} tone="ago" source={report.agoClosingStock !== null ? "Dip closing stock" : "Theoretical stock"} />}
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
             <p className="text-[11px] text-slate-500">Fill percentages use each station's configured tank capacity. Where capacity is not configured, the stock volume is shown without a percentage. Readings are dip closing stock when available, otherwise theoretical stock.</p>
@@ -175,7 +182,7 @@ export function StockControlView({ reports, stations, fuelFilter, onInspectRepor
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200 font-mono tabular-nums">
-              {reports.slice(0, 50).map((r) => (
+              {[...reports].sort((a, b) => b.reportDate.localeCompare(a.reportDate)).slice(0, 50).map((r) => (
                 <tr
                   key={r.reportId}
                   onClick={() => onInspectReport(r)}
