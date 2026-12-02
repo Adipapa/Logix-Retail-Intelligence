@@ -187,6 +187,8 @@ export function ExecutiveOverview({ reports, allReports }: ExecutiveOverviewProp
   const [shiftMode, setShiftMode] = useState<ShiftMode>('all');
   const [fuelMode, setFuelMode] = useState<FuelMode>('both');
   const [stationId, setStationId] = useState('ALL');
+  const [heatmapYear, setHeatmapYear] = useState('ALL');
+  const [heatmapMonth, setHeatmapMonth] = useState('ALL');
 
   const stations = useMemo(() => Array.from(new Map(reports.map((r) => [r.stationId, r.stationName])).entries())
     .filter(([id, name]) => Boolean(id && name)).sort((a, b) => a[1].localeCompare(b[1])), [reports]);
@@ -235,12 +237,20 @@ export function ExecutiveOverview({ reports, allReports }: ExecutiveOverviewProp
     return Array.from(result.values()).sort((a, b) => (b.pmsLitres + b.agoLitres) - (a.pmsLitres + a.agoLitres));
   }, [filtered, fuelMode, shiftMode]);
 
+  const heatmapYears = useMemo(() => Array.from(new Set(historical.map((r) => r.year).filter((year) => Number.isFinite(year)))).sort((a, b) => b - a), [historical]);
+  const heatmapReports = useMemo(() => historical.filter((r) =>
+    (heatmapYear === 'ALL' || String(r.year) === heatmapYear) &&
+    (heatmapMonth === 'ALL' || String(r.month) === heatmapMonth)
+  ), [historical, heatmapYear, heatmapMonth]);
   const stationHeatmap = useMemo(() => {
-    const names = Array.from(new Set(filtered.map((r) => r.stationName))).sort((a, b) => a.localeCompare(b));
-    const values = names.map((name) => Array.from({ length: 12 }, (_, month) => filtered.filter((r) => r.stationName === name && r.month === month + 1)
+    const names = Array.from(new Set(heatmapReports.map((r) => r.stationName))).sort((a, b) => a.localeCompare(b));
+    const selectedMonths = heatmapMonth === 'ALL' ? Array.from({ length: 12 }, (_, i) => i + 1) : [Number(heatmapMonth)];
+    const columns = selectedMonths.map((month) => MONTH_NAMES[month - 1]);
+    const values = names.map((name) => selectedMonths.map((month) => heatmapReports
+      .filter((r) => r.stationName === name && r.month === month)
       .reduce((sum, r) => sum + (fuelMode === 'ago' ? 0 : shiftValue(r, 'pms', shiftMode)) + (fuelMode === 'pms' ? 0 : shiftValue(r, 'ago', shiftMode)), 0)));
-    return { names, values };
-  }, [filtered, fuelMode, shiftMode]);
+    return { names, columns, values };
+  }, [heatmapReports, heatmapMonth, fuelMode, shiftMode]);
 
   const shiftTotals = useMemo(() => {
     const sums = { pms: { morning: 0, afternoon: 0, night: 0 }, ago: { morning: 0, afternoon: 0, night: 0 } };
@@ -350,7 +360,21 @@ export function ExecutiveOverview({ reports, allReports }: ExecutiveOverviewProp
     <div className="space-y-4"><SectionHeading number="02" title="Station Intelligence" description="Compare station output and identify monthly performance patterns." />
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         <Panel title="Station performance ranking" subtitle="Stations ranked by PMS and AGO litres for the selected filters."><StationVolumeComparisonChart items={stationVolumes} /></Panel>
-        <Panel title="Station-by-month heatmap" subtitle="Volume intensity by station and calendar month; darker cells indicate higher throughput."><Heatmap rows={stationHeatmap.names} columns={MONTH_NAMES} values={stationHeatmap.values} /></Panel>
+        <Panel title="Station-by-month heatmap" subtitle={`Volume intensity by station for ${heatmapYear === 'ALL' ? 'all years' : heatmapYear}; select all months or inspect one month.`}>
+          <div className="mb-3 flex flex-wrap gap-2">
+            <label className="flex flex-col gap-1 text-[10px] font-medium uppercase tracking-wide text-slate-500">Year
+              <select value={heatmapYear} onChange={(e) => setHeatmapYear(e.target.value)} className="min-w-28 rounded-md border border-slate-300 bg-white px-3 py-2 text-xs normal-case text-slate-800">
+                <option value="ALL">All years</option>{heatmapYears.map((year) => <option key={year} value={String(year)}>{year}</option>)}
+              </select>
+            </label>
+            <label className="flex flex-col gap-1 text-[10px] font-medium uppercase tracking-wide text-slate-500">Month
+              <select value={heatmapMonth} onChange={(e) => setHeatmapMonth(e.target.value)} className="min-w-32 rounded-md border border-slate-300 bg-white px-3 py-2 text-xs normal-case text-slate-800">
+                <option value="ALL">All months</option>{MONTH_NAMES.map((month, index) => <option key={month} value={String(index + 1)}>{month}</option>)}
+              </select>
+            </label>
+          </div>
+          <Heatmap rows={stationHeatmap.names} columns={stationHeatmap.columns} values={stationHeatmap.values} />
+        </Panel>
       </div>
       <Panel title="Station comparison" subtitle="Total litres by station, with PMS and AGO shown separately."><SimpleBars items={stationVolumes.map((item) => ({ label: item.stationName, value: item.pmsLitres + item.agoLitres, secondary: item.stationName }))} valueFormat="litres" color="bg-green-700" /></Panel>
     </div>
