@@ -1,5 +1,5 @@
 import { Fragment, useMemo, useState, type ReactNode } from 'react';
-import { FuelComparisonChart, ShiftSplitBars, StationVolumeComparisonChart } from '../components/Charts';
+import { DailyVolumeLineChart, FuelComparisonChart, ShiftSplitBars, StationVolumeComparisonChart } from '../components/Charts';
 import { formatGmd, formatLitres, formatNumber } from '../lib/formatters';
 import type { DailyReport, RouteId } from '../types/logix';
 
@@ -138,12 +138,12 @@ function Composition({ pms, ago, unit = 'litres' }: { pms: number; ago: number; 
   const formatValue = (value: number) => unit === 'gmd' ? formatGmd(value) : formatLitres(value);
   return <div className="space-y-4">
     <div className="flex h-8 overflow-hidden rounded-md bg-slate-100">
-      <div className="h-full bg-teal-700 transition-all" style={{ width: `${pmsPct}%` }} />
-      <div className="h-full bg-amber-600 transition-all" style={{ width: `${agoPct}%` }} />
+      <div className="h-full bg-green-700 transition-all" style={{ width: `${pmsPct}%` }} />
+      <div className="h-full bg-yellow-500 transition-all" style={{ width: `${agoPct}%` }} />
     </div>
     <div className="grid grid-cols-2 gap-3">
-      <div className="rounded-lg bg-teal-50 p-3"><div className="text-[11px] font-medium text-teal-800">PMS · Petrol</div><div className="mt-1 text-lg font-semibold tabular-nums text-teal-950">{pmsPct.toFixed(1)}%</div><div className="mt-1 text-xs text-teal-800">{formatValue(pms)}</div></div>
-      <div className="rounded-lg bg-amber-50 p-3"><div className="text-[11px] font-medium text-amber-800">AGO · Diesel</div><div className="mt-1 text-lg font-semibold tabular-nums text-amber-950">{agoPct.toFixed(1)}%</div><div className="mt-1 text-xs text-amber-800">{formatValue(ago)}</div></div>
+      <div className="rounded-lg bg-green-50 p-3"><div className="text-[11px] font-medium text-green-800">PMS · Petrol</div><div className="mt-1 text-lg font-semibold tabular-nums text-green-950">{pmsPct.toFixed(1)}%</div><div className="mt-1 text-xs text-green-800">{formatValue(pms)}</div></div>
+      <div className="rounded-lg bg-yellow-50 p-3"><div className="text-[11px] font-medium text-yellow-800">AGO · Diesel</div><div className="mt-1 text-lg font-semibold tabular-nums text-yellow-950">{agoPct.toFixed(1)}%</div><div className="mt-1 text-xs text-yellow-800">{formatValue(ago)}</div></div>
     </div>
   </div>;
 }
@@ -340,7 +340,7 @@ export function ExecutiveOverview({ reports, allReports }: ExecutiveOverviewProp
 
     <div className="space-y-4"><SectionHeading number="01" title="Sales Overview" description="Volume, recorded revenue and the PMS/AGO sales mix." />
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-        <Panel title="Sales volume trend" subtitle={`Litres by ${periodMode}; selected shift and fuel filters apply.`}><FuelComparisonChart data={volumeTrend} unit="L" showPms={fuelMode !== 'ago'} showAgo={fuelMode !== 'pms'} height={260} /></Panel>
+        <Panel title="Sales volume trend" subtitle={`Litres by ${periodMode}; selected shift and fuel filters apply.`}><DailyVolumeLineChart data={volumeTrend} showPms={fuelMode !== 'ago'} showAgo={fuelMode !== 'pms'} height={280} /></Panel>
         <Panel title="Sales revenue trend" subtitle={`Recorded PMS and AGO revenue by ${periodMode}; shift filter does not apply to revenue.`}><FuelComparisonChart data={revenueTrend} unit="GMD" showPms={fuelMode !== 'ago'} showAgo={fuelMode !== 'pms'} height={260} /></Panel>
         <Panel title="Fuel sales composition" subtitle="Share of recorded PMS and AGO volume for the current selection."><Composition pms={fuelMode === 'ago' ? 0 : totals.pms} ago={fuelMode === 'pms' ? 0 : totals.ago} /></Panel>
         <Panel title="Revenue composition" subtitle="PMS and AGO share of recorded sales revenue."><Composition unit="gmd" pms={fuelMode === 'ago' ? 0 : filtered.reduce((s, r) => s + positive(r.pmsSalesGmd), 0)} ago={fuelMode === 'pms' ? 0 : filtered.reduce((s, r) => s + positive(r.agoSalesGmd), 0)} /></Panel>
@@ -352,14 +352,14 @@ export function ExecutiveOverview({ reports, allReports }: ExecutiveOverviewProp
         <Panel title="Station performance ranking" subtitle="Stations ranked by PMS and AGO litres for the selected filters."><StationVolumeComparisonChart items={stationVolumes} /></Panel>
         <Panel title="Station-by-month heatmap" subtitle="Volume intensity by station and calendar month; darker cells indicate higher throughput."><Heatmap rows={stationHeatmap.names} columns={MONTH_NAMES} values={stationHeatmap.values} /></Panel>
       </div>
-      <Panel title="Station comparison" subtitle="Total litres by station, with PMS and AGO shown separately."><SimpleBars items={stationVolumes.map((item) => ({ label: item.stationName, value: item.pmsLitres + item.agoLitres, secondary: item.stationName }))} valueFormat="litres" color="bg-teal-700" /></Panel>
+      <Panel title="Station comparison" subtitle="Total litres by station, with PMS and AGO shown separately."><SimpleBars items={stationVolumes.map((item) => ({ label: item.stationName, value: item.pmsLitres + item.agoLitres, secondary: item.stationName }))} valueFormat="litres" color="bg-green-700" /></Panel>
     </div>
 
     <div className="space-y-4"><SectionHeading number="03" title="Shift Intelligence" description="Understand when sales happen and how demand changes through the week." />
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         <Panel title="Shift contribution" subtitle="Morning, afternoon and night volume by fuel type.">
-          {fuelMode !== 'ago' && <ShiftSplitBars label="PMS" morning={shiftTotals.pms.morning} afternoon={shiftTotals.pms.afternoon} night={shiftTotals.pms.night} accentClass="bg-teal-700" />}
-          {fuelMode !== 'pms' && <ShiftSplitBars label="AGO" morning={shiftTotals.ago.morning} afternoon={shiftTotals.ago.afternoon} night={shiftTotals.ago.night} accentClass="bg-amber-700" />}
+          {fuelMode !== 'ago' && <ShiftSplitBars label="PMS" morning={shiftTotals.pms.morning} afternoon={shiftTotals.pms.afternoon} night={shiftTotals.pms.night} accentClass="bg-green-700" />}
+          {fuelMode !== 'pms' && <ShiftSplitBars label="AGO" morning={shiftTotals.ago.morning} afternoon={shiftTotals.ago.afternoon} night={shiftTotals.ago.night} accentClass="bg-yellow-500" />}
         </Panel>
         <Panel title="Weekday demand heatmap" subtitle="Volume by weekday and shift. Hover over a cell to inspect the recorded litres."><Heatmap rows={DAY_NAMES} columns={['Morning', 'Afternoon', 'Night']} values={weekdayHeatmap} /></Panel>
       </div>
@@ -378,7 +378,7 @@ export function ExecutiveOverview({ reports, allReports }: ExecutiveOverviewProp
           <GrowthBars items={yearlyGrowth} />
           {revenueGrowth !== null && <p className="mt-3 text-xs text-slate-600">Latest annual change: <span className={revenueGrowth >= 0 ? 'font-semibold text-emerald-700' : 'font-semibold text-rose-700'}>{revenueGrowth >= 0 ? '+' : ''}{revenueGrowth.toFixed(1)}%</span></p>}
         </Panel>
-        <Panel title="Annual sales volume" subtitle="Total recorded PMS and AGO litres by calendar year; the latest year may be partial."><SimpleBars items={yearly.map((item) => ({ label: String(item.year), value: item.pms + item.ago }))} valueFormat="litres" color="bg-teal-700" /></Panel>
+        <Panel title="Annual sales volume" subtitle="Total recorded PMS and AGO litres by calendar year; the latest year may be partial."><SimpleBars items={yearly.map((item) => ({ label: String(item.year), value: item.pms + item.ago }))} valueFormat="litres" color="bg-green-700" /></Panel>
         <Panel title="Revenue outlook · next 3 months" subtitle="Estimate based on the average of the latest three completed monthly revenue totals; not a guaranteed forecast.">
           <div className="space-y-3">
             <div className="flex flex-wrap gap-4 text-[10px] text-slate-500"><span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-sm bg-slate-700" /> Actual</span><span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-sm border border-dashed border-indigo-700 bg-indigo-100" /> Estimate</span></div>
