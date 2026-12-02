@@ -117,8 +117,10 @@ export function StockControlView({ reports, stations, fuelFilter, onInspectRepor
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
                 {latest.map((report) => {
-                  const pmsLevel = report.pmsClosingStock ?? report.pmsTheoreticalStock ?? null;
-                  const agoLevel = report.agoClosingStock ?? report.agoTheoreticalStock ?? null;
+                  const pmsCalculated = report.pmsOpeningStock != null && report.pmsReceipts != null && report.pmsTotalLitres != null ? report.pmsOpeningStock + report.pmsReceipts - report.pmsTotalLitres + (report.pmsReturnToTankLitres ?? 0) : null;
+                  const agoCalculated = report.agoOpeningStock != null && report.agoReceipts != null && report.agoTotalLitres != null ? report.agoOpeningStock + report.agoReceipts - report.agoTotalLitres + (report.agoReturnToTankLitres ?? 0) : null;
+                  const pmsLevel = report.pmsClosingStock ?? report.pmsTheoreticalStock ?? pmsCalculated;
+                  const agoLevel = report.agoClosingStock ?? report.agoTheoreticalStock ?? agoCalculated;
                   const hasPmsReading = typeof pmsLevel === 'number' && Number.isFinite(pmsLevel);
                   const hasAgoReading = typeof agoLevel === 'number' && Number.isFinite(agoLevel);
                   return (
@@ -127,8 +129,8 @@ export function StockControlView({ reports, stations, fuelFilter, onInspectRepor
                         <h3 className="text-sm font-semibold text-slate-900">{report.stationName}</h3>
                         <span className="whitespace-nowrap text-xs text-slate-500">{report.reportDate}</span>
                       </div>
-                      {showPms && hasPmsReading && <TankVisual label="PMS" litres={pmsLevel} capacity={stationById.get(report.stationId)?.tankCapacityPms ?? 0} tone="pms" source={report.pmsClosingStock != null ? "Dip closing stock" : "Theoretical stock"} />}
-                      {showAgo && hasAgoReading && <TankVisual label="AGO" litres={agoLevel} capacity={stationById.get(report.stationId)?.tankCapacityAgo ?? 0} tone="ago" source={report.agoClosingStock != null ? "Dip closing stock" : "Theoretical stock"} />}
+                      {showPms && hasPmsReading && <TankVisual label="PMS" litres={pmsLevel} capacity={stationById.get(report.stationId)?.tankCapacityPms ?? 0} tone="pms" source={report.pmsClosingStock != null ? "Dip closing stock" : report.pmsTheoreticalStock != null ? "Theoretical stock" : "Calculated balance"} />}
+                      {showAgo && hasAgoReading && <TankVisual label="AGO" litres={agoLevel} capacity={stationById.get(report.stationId)?.tankCapacityAgo ?? 0} tone="ago" source={report.agoClosingStock != null ? "Dip closing stock" : report.agoTheoreticalStock != null ? "Theoretical stock" : "Calculated balance"} />}
                       {(!showPms || !hasPmsReading) && (!showAgo || !hasAgoReading) && <p className="rounded-md bg-slate-50 px-3 py-4 text-center text-xs text-slate-500">No tank reading available for this station in the selected period.</p>}
                     </div>
                   );
