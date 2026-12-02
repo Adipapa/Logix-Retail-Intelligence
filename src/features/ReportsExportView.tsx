@@ -228,7 +228,7 @@ export function ReportsExportView({
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200 font-mono tabular-nums">
-              {reports.slice(0, 60).map((r) => (
+              {[...reports].sort((a, b) => b.reportDate.localeCompare(a.reportDate)).slice(0, 60).map((r) => (
                 <tr key={r.reportId}>
                   <td className="py-1.5 pr-2">{r.reportDate}</td>
                   <td className="py-1.5 px-2 font-sans">{r.stationName}</td>
