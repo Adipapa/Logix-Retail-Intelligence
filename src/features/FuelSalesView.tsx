@@ -138,7 +138,7 @@ export function FuelSalesView({ reports, fuelFilter, onInspectReport }: FuelSale
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200 font-mono tabular-nums">
-              {reports.slice(0, 50).map((r) => (
+              {[...reports].sort((a, b) => b.reportDate.localeCompare(a.reportDate)).slice(0, 50).map((r) => (
                 <tr
                   key={r.reportId}
                   onClick={() => onInspectReport(r)}
