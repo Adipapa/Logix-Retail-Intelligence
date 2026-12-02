@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { formatLitres, formatNumber, formatPercent, sumNullable } from '../lib/formatters';
 import type { DailyReport, FuelFilter, Station } from '../types/logix';
 
@@ -15,13 +16,15 @@ function TankVisual({ label, litres, capacity, tone, source }: {
 }) {
   const hasCapacity = Number.isFinite(capacity) && capacity > 0;
   const percent = hasCapacity && litres !== null ? (litres / capacity) * 100 : null;
-  const fill = percent === null ? 0 : Math.max(0, Math.min(100, percent));
-  const liquid = tone === 'pms' ? 'bg-sky-500' : 'bg-amber-500';
-  const textTone = tone === 'pms' ? 'text-sky-800' : 'text-amber-800';
+  const targetFill = percent === null ? 0 : Math.max(0, Math.min(100, percent));
+  const [fill, setFill] = useState(0);
+  useEffect(() => { const frame = window.requestAnimationFrame(() => setFill(targetFill)); return () => window.cancelAnimationFrame(frame); }, [targetFill]);
+  const liquid = tone === 'pms' ? 'bg-green-600' : 'bg-yellow-400';
+  const textTone = tone === 'pms' ? 'text-green-800' : 'text-yellow-800';
   return (
     <div className="flex items-center gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3 min-w-0">
       <div className="relative h-24 w-14 shrink-0 overflow-hidden rounded-t-xl rounded-b-lg border-[3px] border-slate-400 bg-white">
-        <div className={`absolute inset-x-0 bottom-0 ${liquid} opacity-80 transition-[height] duration-1000 ease-in-out`} style={{ height: `${fill}%` }} />
+        <div className={`absolute inset-x-0 bottom-0 ${liquid} opacity-80 transition-[height] duration-[1800ms] ease-out`} style={{ height: `${fill}%` }} />
         <div className="absolute inset-x-0 top-1/2 border-t border-dashed border-slate-400/70" />
         <div className="absolute inset-x-0 top-1/4 border-t border-dashed border-slate-400/50" />
       </div>
@@ -119,8 +122,8 @@ export function StockControlView({ reports, stations, fuelFilter, onInspectRepor
                       <h3 className="text-sm font-semibold text-slate-900">{report.stationName}</h3>
                       <span className="text-[11px] text-slate-500">{report.reportDate}</span>
                     </div>
-                    {showPms && <TankVisual label="PMS" litres={report.pmsClosingStock ?? report.pmsTheoreticalStock} capacity={stationById.get(report.stationId)?.tankCapacityPms ?? 0} tone="pms" source={report.pmsClosingStock !== null ? "Dip closing stock" : report.pmsTheoreticalStock !== null ? "Theoretical stock" : "No reading"} />}
-                    {showAgo && <TankVisual label="AGO" litres={report.agoClosingStock ?? report.agoTheoreticalStock} capacity={stationById.get(report.stationId)?.tankCapacityAgo ?? 0} tone="ago" source={report.agoClosingStock !== null ? "Dip closing stock" : report.agoTheoreticalStock !== null ? "Theoretical stock" : "No reading"} />}
+                    {showPms && (report.pmsClosingStock ?? report.pmsTheoreticalStock) !== null && <TankVisual label="PMS" litres={report.pmsClosingStock ?? report.pmsTheoreticalStock} capacity={stationById.get(report.stationId)?.tankCapacityPms ?? 0} tone="pms" source={report.pmsClosingStock !== null ? "Dip closing stock" : "Theoretical stock"} />}
+                    {showAgo && (report.agoClosingStock ?? report.agoTheoreticalStock) !== null && <TankVisual label="AGO" litres={report.agoClosingStock ?? report.agoTheoreticalStock} capacity={stationById.get(report.stationId)?.tankCapacityAgo ?? 0} tone="ago" source={report.agoClosingStock !== null ? "Dip closing stock" : "Theoretical stock"} />}
                   </div>
                 ))}
               </div>
@@ -144,28 +147,28 @@ export function StockControlView({ reports, stations, fuelFilter, onInspectRepor
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-xs">
+          <table className="w-full min-w-[1050px] text-xs">
             <thead className="border-b border-slate-200 text-slate-500">
               <tr>
-                <th className="text-left py-2 pr-3 font-medium">Date</th>
-                <th className="text-left py-2 px-2 font-medium">Station</th>
+                <th className="text-left py-3 pr-4 font-medium">Date</th>
+                <th className="text-left py-3 px-3 font-medium">Station</th>
                 {showPms && (
                   <>
-                    <th className="text-right py-2 px-2 font-medium text-teal-800">PMS Open</th>
-                    <th className="text-right py-2 px-2 font-medium text-teal-800">PMS Rec</th>
-                    <th className="text-right py-2 px-2 font-medium text-teal-800">PMS Theor</th>
-                    <th className="text-right py-2 px-2 font-medium text-teal-800">PMS Close</th>
-                    <th className="text-right py-2 px-2 font-medium text-teal-800">PMS Diff</th>
-                    <th className="text-right py-2 px-2 font-medium text-teal-800">Ctrl %</th>
+                    <th className="text-right py-3 px-3 font-medium text-teal-800">PMS Open</th>
+                    <th className="text-right py-3 px-3 font-medium text-teal-800">PMS Rec</th>
+                    <th className="text-right py-3 px-3 font-medium text-teal-800">PMS Theor</th>
+                    <th className="text-right py-3 px-3 font-medium text-teal-800">PMS Close</th>
+                    <th className="text-right py-3 px-3 font-medium text-teal-800">PMS Diff</th>
+                    <th className="text-right py-3 px-3 font-medium text-teal-800">Ctrl %</th>
                   </>
                 )}
                 {showAgo && (
                   <>
-                    <th className="text-right py-2 px-2 font-medium text-amber-800">AGO Open</th>
-                    <th className="text-right py-2 px-2 font-medium text-amber-800">AGO Rec</th>
-                    <th className="text-right py-2 px-2 font-medium text-amber-800">AGO Theor</th>
-                    <th className="text-right py-2 px-2 font-medium text-amber-800">AGO Close</th>
-                    <th className="text-right py-2 px-2 font-medium text-amber-800">AGO Diff</th>
+                    <th className="text-right py-3 px-3 font-medium text-amber-800">AGO Open</th>
+                    <th className="text-right py-3 px-3 font-medium text-amber-800">AGO Rec</th>
+                    <th className="text-right py-3 px-3 font-medium text-amber-800">AGO Theor</th>
+                    <th className="text-right py-3 px-3 font-medium text-amber-800">AGO Close</th>
+                    <th className="text-right py-3 px-3 font-medium text-amber-800">AGO Diff</th>
                     <th className="text-right py-2 pl-2 font-medium text-amber-800">Ctrl %</th>
                   </>
                 )}
@@ -178,32 +181,32 @@ export function StockControlView({ reports, stations, fuelFilter, onInspectRepor
                   onClick={() => onInspectReport(r)}
                   className="hover:bg-slate-50 cursor-pointer"
                 >
-                  <td className="py-2 pr-3 text-slate-900 whitespace-nowrap">{r.reportDate}</td>
-                  <td className="py-2 px-2 font-sans text-slate-800 whitespace-nowrap">{r.stationName}</td>
+                  <td className="py-3 pr-4 text-slate-900 whitespace-nowrap">{r.reportDate}</td>
+                  <td className="py-3 px-3 font-sans text-slate-800 whitespace-nowrap">{r.stationName}</td>
                   {showPms && (
                     <>
-                      <td className="py-2 px-2 text-right">{formatNumber(r.pmsOpeningStock)}</td>
-                      <td className="py-2 px-2 text-right">{formatNumber(r.pmsReceipts)}</td>
-                      <td className="py-2 px-2 text-right">{formatNumber(r.pmsTheoreticalStock)}</td>
-                      <td className="py-2 px-2 text-right">{formatNumber(r.pmsClosingStock)}</td>
+                      <td className="py-3 px-3 text-right">{formatNumber(r.pmsOpeningStock)}</td>
+                      <td className="py-3 px-3 text-right">{formatNumber(r.pmsReceipts)}</td>
+                      <td className="py-3 px-3 text-right">{formatNumber(r.pmsTheoreticalStock)}</td>
+                      <td className="py-3 px-3 text-right">{formatNumber(r.pmsClosingStock)}</td>
                       <td
-                        className={`py-2 px-2 text-right font-medium ${
+                        className={`py-3 px-3 text-right font-medium ${
                           (r.pmsStockDiff ?? 0) < -35 ? 'text-amber-700' : 'text-slate-900'
                         }`}
                       >
                         {formatNumber(r.pmsStockDiff)}
                       </td>
-                      <td className="py-2 px-2 text-right">{formatPercent(r.pmsStockControlRatio)}</td>
+                      <td className="py-3 px-3 text-right">{formatPercent(r.pmsStockControlRatio)}</td>
                     </>
                   )}
                   {showAgo && (
                     <>
-                      <td className="py-2 px-2 text-right">{formatNumber(r.agoOpeningStock)}</td>
-                      <td className="py-2 px-2 text-right">{formatNumber(r.agoReceipts)}</td>
-                      <td className="py-2 px-2 text-right">{formatNumber(r.agoTheoreticalStock)}</td>
-                      <td className="py-2 px-2 text-right">{formatNumber(r.agoClosingStock)}</td>
+                      <td className="py-3 px-3 text-right">{formatNumber(r.agoOpeningStock)}</td>
+                      <td className="py-3 px-3 text-right">{formatNumber(r.agoReceipts)}</td>
+                      <td className="py-3 px-3 text-right">{formatNumber(r.agoTheoreticalStock)}</td>
+                      <td className="py-3 px-3 text-right">{formatNumber(r.agoClosingStock)}</td>
                       <td
-                        className={`py-2 px-2 text-right font-medium ${
+                        className={`py-3 px-3 text-right font-medium ${
                           (r.agoStockDiff ?? 0) < -35 ? 'text-amber-700' : 'text-slate-900'
                         }`}
                       >
