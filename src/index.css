@@ -44,3 +44,13 @@
     background-color: #ffffff !important;
   }
 }
+
+@layer components {
+  table { border-collapse: separate; border-spacing: 0; }
+  table thead th { padding-top: .8rem; padding-bottom: .8rem; white-space: nowrap; font-weight: 600; background: #f8fafc; }
+  table tbody td { padding-top: .7rem; padding-bottom: .7rem; }
+  table tbody tr:nth-child(even) { background-color: #fbfdff; }
+  table tbody tr:hover { background-color: #f1f5f9; }
+  table td:first-child, table th:first-child { padding-left: .9rem; }
+  table td:last-child, table th:last-child { padding-right: .9rem; }
+}
