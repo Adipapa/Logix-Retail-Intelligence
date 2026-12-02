@@ -214,14 +214,14 @@ export function StationsView({
               Daily Reports ({stReports.length})
             </h3>
             <div className="overflow-x-auto max-h-96">
-              <table className="w-full text-xs">
+              <table className="w-full min-w-[760px] text-xs">
                 <thead className="border-b border-slate-200 text-slate-500 sticky top-0 bg-white">
                   <tr>
-                    <th className="text-left py-2 pr-3 font-medium">Date</th>
-                    <th className="text-left py-2 px-3 font-medium">Sheet</th>
-                    <th className="text-right py-2 px-3 font-medium">PMS (L)</th>
-                    <th className="text-right py-2 px-3 font-medium">AGO (L)</th>
-                    <th className="text-right py-2 px-3 font-medium">Sales (GMD)</th>
+                    <th className="text-left py-3 pr-4 font-medium">Date</th>
+                    <th className="text-left py-3 px-3 font-medium">Sheet</th>
+                    <th className="text-right py-3 px-3 font-medium">PMS (L)</th>
+                    <th className="text-right py-3 px-3 font-medium">AGO (L)</th>
+                    <th className="text-right py-3 px-3 font-medium">Sales (GMD)</th>
                     <th className="text-left py-2 pl-3 font-medium">Status</th>
                   </tr>
                 </thead>
@@ -232,15 +232,15 @@ export function StationsView({
                       onClick={() => onInspectReport(r)}
                       className="hover:bg-slate-50 cursor-pointer"
                     >
-                      <td className="py-2 pr-3 font-mono tabular-nums text-slate-900">{r.reportDate}</td>
-                      <td className="py-2 px-3 font-mono text-slate-600">{r.worksheetName}</td>
-                      <td className="py-2 px-3 text-right font-mono tabular-nums text-teal-800">
+                      <td className="py-3 pr-4 font-mono tabular-nums text-slate-900 whitespace-nowrap">{r.reportDate}</td>
+                      <td className="py-3 px-3 font-mono text-slate-600">{r.worksheetName}</td>
+                      <td className="py-3 px-3 text-right font-mono tabular-nums text-teal-800">
                         {formatNumber(r.pmsTotalLitres)}
                       </td>
-                      <td className="py-2 px-3 text-right font-mono tabular-nums text-amber-800">
+                      <td className="py-3 px-3 text-right font-mono tabular-nums text-amber-800">
                         {formatNumber(r.agoTotalLitres)}
                       </td>
-                      <td className="py-2 px-3 text-right font-mono tabular-nums font-medium">
+                      <td className="py-3 px-3 text-right font-mono tabular-nums font-medium">
                         {formatGmd(r.totalFuelSalesGmd)}
                       </td>
                       <td className="py-2 pl-3">
