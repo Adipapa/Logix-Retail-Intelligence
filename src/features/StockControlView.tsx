@@ -98,6 +98,9 @@ export function StockControlView({ reports, stations, fuelFilter, onInspectRepor
       {(() => {
         const latestByStation = new Map<string, DailyReport>();
         for (const report of reports) {
+          const hasPmsLevel = report.pmsClosingStock != null || report.pmsTheoreticalStock != null || (report.pmsOpeningStock != null && report.pmsReceipts != null && report.pmsTotalLitres != null);
+          const hasAgoLevel = report.agoClosingStock != null || report.agoTheoreticalStock != null || (report.agoOpeningStock != null && report.agoReceipts != null && report.agoTotalLitres != null);
+          if (!hasPmsLevel && !hasAgoLevel) continue;
           const key = report.stationName.trim().toLowerCase();
           const previous = latestByStation.get(key);
           if (!previous || report.reportDate > previous.reportDate) latestByStation.set(key, report);
