@@ -226,7 +226,7 @@ export function StationsView({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200">
-                  {[...stReports].reverse().map((r) => (
+                  {[...stReports].sort((a, b) => b.reportDate.localeCompare(a.reportDate)).map((r) => (
                     <tr
                       key={r.reportId}
                       onClick={() => onInspectReport(r)}
